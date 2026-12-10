@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f6f8">
+<title>Snakefield</title>
+<style>
+  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17202b;background:#f4f6f8}canvas{display:block;width:100vw;height:100vh;cursor:crosshair}#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:22px;left:24px;font-size:20px;font-weight:950;letter-spacing:-.06em;color:#192632}.brand span{color:#59b88c}.score{position:absolute;top:60px;left:24px;background:#ffffffd9;border:1px solid #dfe5e9;border-radius:13px;padding:10px 14px;box-shadow:0 5px 20px #26374712}.score small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#75838f;font-weight:800}.score strong{font-size:23px;line-height:1.2}.leaderboard{position:absolute;top:20px;right:20px;width:220px;background:#ffffffeb;border:1px solid #dfe5e9;border-radius:15px;box-shadow:0 7px 28px #26374718;padding:13px 14px 10px}.leaderboard h2{font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.13em;color:#65737f}.entry{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef1f3;font-size:12px}.rank{width:17px;color:#8b98a2;font-size:10px;font-weight:800}.swatch{width:9px;height:9px;border-radius:50%;flex:none}.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-weight:650}.length{font-variant-numeric:tabular-nums;color:#53616c;font-weight:750}.entry.you .name,.entry.you .length{color:#23835c}.help{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 14px;background:#ffffffd9;border:1px solid #e0e5e8;border-radius:99px;color:#64727e;font-size:11px;box-shadow:0 4px 18px #26374710}.help b{color:#273643}.overlay{position:fixed;inset:0;display:grid;place-items:center;background:#edf1f4c9;backdrop-filter:blur(4px);pointer-events:auto}.card{width:min(390px,calc(100% - 32px));padding:28px;background:white;border:1px solid #e0e6e9;border-radius:20px;box-shadow:0 20px 70px #283a4b24;text-align:center}.card h1{font-size:34px;letter-spacing:-.06em;margin:0 0 7px}.card p{font-size:14px;color:#65737f;line-height:1.55;margin:0 0 18px}.card button,.card .button-link{border:0;border-radius:11px;padding:12px 24px;background:#55b989;color:#fff;font-weight:850;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}.card button:hover,.card .button-link:hover{background:#389c70}.card .button-link{margin-left:8px}.hidden{display:none!important}@media(max-width:560px){.leaderboard{width:176px;right:10px;top:10px;padding:10px}.brand{left:13px;top:14px;font-size:17px}.score{left:13px;top:46px;padding:8px 11px}.entry{font-size:11px;padding:5px 0}.help{bottom:10px;font-size:10px;padding:8px 11px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Snakefield game arena"></canvas>
+<div id="hud">
+  <div class="brand">SNAKE<span>FIELD</span></div>
+  <div class="score"><small>Your size</small><strong id="playerScore">10</strong></div>
+  <aside class="leaderboard"><h2>Top snakes · size</h2><div id="board"></div></aside>
+  <div class="help"><b>Move</b> your mouse or finger · <b>Click / Space</b> to boost</div>
+</div>
+<div class="overlay" id="startScreen"><div class="card"><h1>Snakefield</h1><p>A quiet open arena, you and 25 rival snakes. Eat the glowing orbs to grow. Don't run into another snake—when one falls, its body becomes food.</p><button id="startButton">Enter the arena</button></div></div>
+<div class="overlay hidden" id="deathScreen"><div class="card"><h1>Snake down</h1><p id="deathCopy">Your trail became a feast. Jump back into the arena and try again.</p><button id="respawnButton">Play again</button><a class="button-link" href="index.html">Back to home</a></div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('playerScore'),boardEl=document.getElementById('board');
+const startScreen=document.getElementById('startScreen'),deathScreen=document.getElementById('deathScreen');
+const TAU=Math.PI*2, WORLD=3000, BOT_COUNT=25, FOOD_TARGET=735, STEP=2.6;
+const colors=['#ef6b62','#7b78e8','#e5a342','#e76eb5','#56a8d3','#92bd4e','#d37c52','#4bb7a0','#b178d4','#e1bd4e'];
+const NPC_NAMES=['MangoByte','OrbitFox','PixelPilot','LunarNoodle','CometDash','CobaltCat','MapleMoth','TurboTurtle','CloudKicker','NeonBadger','RiverRider','EchoSpark','JellyJet','MossyComet','CopperKoala','NovaNibbler','SunnySideUp','FrostyFern','RocketRaccoon','VelvetViper','WaffleWizard','DoodleDart','MintyMeteor','PuddleJump','CrimsonCricket','SodaPop','TinyTornado','MarbleMoose','BreezyBee','CosmicKiwi','PandaParade','StarrySkater','CactusCaper','BlueberryRush','NimbleOtter','GlitchGarden','KiteRunner','SilverSprout','BumbleByte','PepperPixel','ArcticApricot','TacoTumble','FireflyFleet','MellowMarmot','GizmoGrove','SapphireSlug','JazzyJuniper','BiscuitBlitz','FableFox','ElectricEel'];
+function chooseNpcName(){const used=new Set(snakes.filter(s=>s.alive&&!s.isPlayer).map(s=>s.name));const choices=NPC_NAMES.filter(name=>!used.has(name));return choices[Math.floor(Math.random()*choices.length)]||'Guest'+Math.floor(rand(1000,9999))}
+let width=innerWidth,height=innerHeight,dpr=1,last=0,playing=false,player=null,foods=[],snakes=[],cam={x:0,y:0},pointer={x:width/2,y:height/2,boost:false};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);width=innerWidth;height=innerHeight;canvas.width=Math.floor(width*dpr);canvas.height=Math.floor(height*dpr);canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function distance(a,b){const dx=a.x-b.x,dy=a.y-b.y;return Math.hypot(dx,dy)}
+function makeSnake(name,isPlayer=false,x,y,startSize=null){
+ const len=isPlayer?10:(startSize??Math.floor(rand(20,151))),margin=Math.max(410,len*STEP+20),angle=rand(0,TAU);if(x===undefined)x=rand(margin,WORLD-margin);if(y===undefined)y=rand(margin,WORLD-margin);const s={name,isPlayer,x,y,angle,target:angle,speed:isPlayer?2.6:rand(1.65,2.35),color:isPlayer?'#38a978':colors[Math.floor(rand(0,colors.length))],body:[],size:len,alive:true,think:rand(.3,2),seed:rand(0,TAU),boosting:false};
+ for(let i=0;i<len;i++)s.body.push({x:s.x-Math.cos(angle)*i*STEP,y:s.y-Math.sin(angle)*i*STEP});return s;
+}
+function newWorld(){foods=[];snakes=[];player=makeSnake('You',true,WORLD/2,WORLD/2);snakes.push(player);const shuffled=[...NPC_NAMES].sort(()=>Math.random()-.5),startRanges=[[400,501],[300,401],[200,301]];for(let i=0;i<BOT_COUNT;i++){const range=startRanges[i],size=range?Math.floor(rand(range[0],range[1])):Math.floor(rand(20,151));snakes.push(makeSnake(shuffled[i],false,undefined,undefined,size))}for(let i=0;i<FOOD_TARGET;i++)spawnFood();cam.x=player.x;cam.y=player.y;updateBoard()}
+function spawnFood(x=rand(15,WORLD-15),y=rand(15,WORLD-15),value=1,color){foods.push({x:Math.max(10,Math.min(WORLD-10,x)),y:Math.max(10,Math.min(WORLD-10,y)),value,color:color||['#ffcf5a','#ff8c6d','#78d6bd','#82b9ff','#cf9aff'][Math.floor(rand(0,5))],r:rand(2.3,4.1),phase:rand(0,TAU)})}
+function turnToward(a,b,max){let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+Math.max(-max,Math.min(max,d))}
+function nearestFood(s){let best=null,bd=Infinity;for(const f of foods){const dx=f.x-s.x,dy=f.y-s.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={f,dx,dy}}}return best}
+function nearestSnake(s){let best=null,bd=Infinity;for(const o of snakes){if(!o.alive||o===s)continue;const dx=o.x-s.x,dy=o.y-s.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={o,dx,dy,d:Math.sqrt(d)}}}return best}
+function updateSnake(s,dt){if(!s.alive)return;
+ if(s.isPlayer){const px=width/2,py=height/2;const target=Math.atan2(pointer.y-py,pointer.x-px);s.angle=turnToward(s.angle,target,7.5*dt);s.boosting=pointer.boost&&s.size>5;s.speed=s.boosting?3.65:2.55; if(s.boosting&&Math.random()<dt*2.5){s.size=Math.max(5,s.size-.012);if(Math.random()<.75)spawnFood(s.body[s.body.length-1].x,s.body[s.body.length-1].y,.75,s.color)}
+ }else{s.think-=dt;if(s.think<=0){s.think=rand(.15,.45);const food=nearestFood(s),threat=nearestSnake(s);let desired=s.angle+rand(-1.1,1.1);if(food){desired=Math.atan2(food.dy,food.dx);if(threat&&threat.d<115){const away=Math.atan2(-threat.dy,-threat.dx);desired=turnToward(desired,away,1.5)}}s.target=desired} s.angle=turnToward(s.angle,s.target,2.4*dt);s.speed=1.9+Math.min(.7,s.size*.014);s.boosting=false;}
+ const nextX=s.x+Math.cos(s.angle)*s.speed*dt*60,nextY=s.y+Math.sin(s.angle)*s.speed*dt*60;
+ if(nextX<=10||nextX>=WORLD-10||nextY<=10||nextY>=WORLD-10){s.x=Math.max(10,Math.min(WORLD-10,nextX));s.y=Math.max(10,Math.min(WORLD-10,nextY));s.body.unshift({x:s.x,y:s.y});kill(s);return}
+ s.x=nextX;s.y=nextY;s.body.unshift({x:s.x,y:s.y});while(s.body.length>Math.max(5,Math.floor(s.size)))s.body.pop();
+}
+function dropBody(s){const count=Math.floor(s.body.length*.75);for(let i=0;i<count;i++){const p=s.body[Math.min(s.body.length-1,Math.floor(i*s.body.length/count))];spawnFood(p.x+rand(-12,12),p.y+rand(-12,12),1.25+Math.min(3,s.size*.025),s.color)}}
+function kill(s){if(!s.alive)return;s.alive=false;dropBody(s);if(s.isPlayer){playing=false;document.getElementById('deathCopy').textContent=`You reached size ${Math.floor(s.size)}. Your trail spilled into the arena as food.`;deathScreen.classList.remove('hidden')}else{setTimeout(()=>{if(snakes.includes(s))snakes[snakes.indexOf(s)]=makeSnake(chooseNpcName(),false,undefined,undefined,30)},900)}}
+function eatAndCollide(dt){for(let i=foods.length-1;i>=0;i--){const f=foods[i];for(const s of snakes){if(!s.alive)continue;const dx=s.x-f.x,dy=s.y-f.y;if(dx*dx+dy*dy<(11+f.r)**2){s.size+=f.value*(s.isPlayer ? 0.18 : 0.4);foods.splice(i,1);setTimeout(()=>spawnFood(),5000);break}}}
+ const live=snakes.filter(s=>s.alive);for(const s of live){let dead=false;for(const other of live){if(s===other)continue;for(let i=5;i<other.body.length;i+=2){const p=other.body[i],dx=s.x-p.x,dy=s.y-p.y;if(dx*dx+dy*dy<100){kill(s);dead=true;break}}if(dead)break}}
+}
+function worldDelta(a,b){return a-b}
+function draw(){ctx.clearRect(0,0,width,height);ctx.fillStyle='#f4f6f8';ctx.fillRect(0,0,width,height);if(!player)return;
+ const cx=player.alive?player.x:cam.x,cy=player.alive?player.y:cam.y;cam.x+=(cx-cam.x)*.12;cam.y+=(cy-cam.y)*.12;
+ // Faint repeating map dots create orientation without adding obstacles.
+ const spacing=45,ox=((width/2-cam.x)%spacing+spacing)%spacing,oy=((height/2-cam.y)%spacing+spacing)%spacing;ctx.fillStyle='#dce2e7';for(let x=ox;x<width;x+=spacing)for(let y=oy;y<height;y+=spacing){ctx.beginPath();ctx.arc(x,y,1,0,TAU);ctx.fill()}
+ ctx.strokeStyle='#d65b5b';ctx.lineWidth=8;ctx.strokeRect(width/2-cam.x,height/2-cam.y,WORLD,WORLD);
+ for(const f of foods){const x=width/2+worldDelta(f.x,cam.x),y=height/2+worldDelta(f.y,cam.y);if(x< -20||x>width+20||y< -20||y>height+20)continue;const pulse=1+Math.sin(performance.now()*.003+f.phase)*.12;ctx.globalAlpha=.75;ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(x,y,f.r*pulse+2,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,f.r*pulse,0,TAU);ctx.fillStyle=f.color;ctx.fill()}
+ for(const s of snakes){if(!s.alive)continue;const pts=s.body;for(let i=pts.length-1;i>=0;i--){const p=pts[i],x=width/2+worldDelta(p.x,cam.x),y=height/2+worldDelta(p.y,cam.y);if(x< -30||x>width+30||y< -30||y>height+30)continue;const radius=Math.max(4.1,8.3-i*.006);ctx.globalAlpha=.26;ctx.fillStyle='#23323d';ctx.beginPath();ctx.arc(x+1,y+2,radius+1,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,radius,0,TAU);ctx.fill()}
+  const hx=width/2+worldDelta(s.x,cam.x),hy=height/2+worldDelta(s.y,cam.y);ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(hx,hy,9.3,0,TAU);ctx.fill();const eyeX=Math.cos(s.angle),eyeY=Math.sin(s.angle);for(const side of [-1,1]){const ex=hx+eyeX*3-eyeY*side*4,ey=hy+eyeY*3+eyeX*side*4;ctx.fillStyle='white';ctx.beginPath();ctx.arc(ex,ey,2.6,0,TAU);ctx.fill();ctx.fillStyle='#24303a';ctx.beginPath();ctx.arc(ex+eyeX*.7,ey+eyeY*.7,1.2,0,TAU);ctx.fill()}
+ }
+ scoreEl.textContent=Math.floor(player.size);if(Math.random()<.12)updateBoard();
+}
+function updateBoard(){if(!snakes.length)return;const top=[...snakes].filter(s=>s.alive).sort((a,b)=>b.size-a.size).slice(0,7);if(player.alive&&!top.includes(player)){top[6]=player;top.sort((a,b)=>b.size-a.size)}boardEl.innerHTML=top.map((s,i)=>`<div class="entry ${s.isPlayer?'you':''}"><span class="rank">${i+1}</span><span class="swatch" style="background:${s.color}"></span><span class="name">${s.isPlayer?'You':s.name}</span><span class="length">${Math.floor(s.size)}</span></div>`).join('')}
+function frame(now){const dt=Math.min(.035,(now-last)/1000||0);last=now;if(playing){for(const s of snakes)updateSnake(s,dt);eatAndCollide(dt);updateBoard()}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function start(){newWorld();playing=true;startScreen.classList.add('hidden');deathScreen.classList.add('hidden');pointer.x=width/2+180;pointer.y=height/2;last=performance.now()}
+document.getElementById('startButton').addEventListener('click',start);document.getElementById('respawnButton').addEventListener('click',start);
+canvas.addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){pointer.x=e.clientX;pointer.y=e.clientY}pointer.boost=true});addEventListener('pointerup',()=>pointer.boost=false);addEventListener('pointercancel',()=>pointer.boost=false);addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pointer.boost=true}});addEventListener('keyup',e=>{if(e.code==='Space')pointer.boost=false});
+})();
+</script>
+</body>
+</html>

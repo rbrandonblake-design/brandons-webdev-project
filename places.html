@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brandon's Top 3 Places to Visit in the United States</title>
+    <link rel="stylesheet" href="css/fromscratch.css">
+    <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
+</head>
+<body>
+    <nav class="site-nav" id="top" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="places.html" aria-current="page">Peak Places in the US</a></li>
+            <li><a href="snakefield.html">Snakefield</a></li>
+        </ul>
+    </nav>
+    <main>
+        <header>
+            <h1>Brandon's Top 3 Must-Visit Places in the United States</h1>
+            <p>In no particular order</p>
+        </header>
+
+        <section aria-label="Top three places to visit">
+            <details>
+                <summary><img class="place-thumb" src="assets/img/IMG_5128.jpeg" alt=""><span>Sun Valley, Idaho</span></summary>
+                <div class="place-content place-content--with-video">
+                    <div>
+                        <p>Why you should visit:</p>
+                        <ul>
+                            <li>Beautiful scenery</li>
+                            <li>Perfect summer days</li>
+                            <li>Amazing skiing in the winter</li>
+                        </ul>
+                    </div>
+                    <iframe
+                        class="place-video"
+                        src="https://www.youtube-nocookie.com/embed/ur5oFdYZifk"
+                        title="Sun Valley, Idaho video"
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+                </div>
+            </details>
+
+            <details>
+                <summary><img class="place-thumb" src="assets/img/castle.jpg" alt=""><span>Disney World</span></summary>
+                <div class="place-content place-content--with-video">
+                    <div>
+                        <p>Why you should visit:</p>
+                        <ul>
+                            <li>Fun roller coasters</li>
+                            <li>Immersive experience</li>
+                            <li>Life-long memories</li>
+                        </ul>
+                    </div>
+                    <iframe
+                        class="place-video"
+                        src="https://www.youtube-nocookie.com/embed/Y5tR4SB12FM"
+                        title="Disney World video"
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+                </div>
+            </details>
+
+            <details>
+                <summary><img class="place-thumb" src="assets/img/dc.jpg" alt=""><span>Washington, D.C.</span></summary>
+                <div class="place-content place-content--with-video">
+                    <div>
+                        <p>Why you should visit:</p>
+                        <ul>
+                            <li>Free world-class museums</li>
+                            <li>Walkable monuments</li>
+                            <li>Vibrant neighborhoods and food</li>
+                        </ul>
+                    </div>
+                    <iframe
+                        class="place-video"
+                        src="https://www.youtube-nocookie.com/embed/0UCfdIwne5M"
+                        title="Washington, D.C. video"
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+                </div>
+            </details>
+        </section>
+
+        <section aria-labelledby="tableau-heading">
+            <h2 id="tableau-heading">Disney World Wait-Time Graph</h2>
+            <p>Explore the wait-time data in this interactive Tableau visualization.</p>
+            <div class="tableau-frame">
+                <tableau-viz
+                    id="places-tableau-viz"
+                    src="https://public.tableau.com/views/DisneyWorldWaitTimes/DisneyWaitTimeAnalysis"
+                    toolbar="bottom"
+                    width="100%"
+                    height="700px">
+                </tableau-viz>
+            </div>
+        </section>
+    </main>
+    <a class="back-to-top" href="#top" aria-label="Back to top">↑ Top</a>
+</body>
+</html>
